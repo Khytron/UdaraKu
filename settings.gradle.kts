@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MarketplaceUM"
+rootProject.name = "UdaraKu"
 include(":app")
