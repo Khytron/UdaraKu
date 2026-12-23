@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.marketplaceum"
+    namespace = "com.example.udaraku"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.marketplaceum"
+        applicationId = "com.example.udaraku"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
