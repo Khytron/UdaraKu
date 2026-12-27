@@ -4,4 +4,16 @@
     <string name="report_subtitle">Submit Haze, Smoke, Dust or Exhaust Reports with Compressed Photo &amp; Manage My Reports</string>
     <string name="report_branch_name">feature/report</string>
     <string name="report_package_name">com.example.udaraku.feature.report</string>
+    <string name="report_edit_title">Edit Report</string>
+    <string name="report_new">New report</string>
+    <string name="report_empty">No reports yet</string>
+    <string name="report_zone">Zone</string>
+    <string name="report_category">Category</string>
+    <string name="report_severity">Severity</string>
+    <string name="report_note_hint">Short note</string>
+    <string name="report_submit">Submit report</string>
+    <string name="report_save">Save changes</string>
+    <string name="report_note_required">Please add a note</string>
+    <string name="report_sign_in">Please sign in first</string>
+    <string name="report_save_failed">Could not save the report</string>
 </resources>
