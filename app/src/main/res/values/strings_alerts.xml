@@ -1,0 +1,7 @@
+<resources>
+    <!-- Smart Alerts, Safe Activity Planner & Zone Trends (feature/alerts) -->
+    <string name="alerts_title">Smart Alerts &amp; Planner</string>
+    <string name="alerts_subtitle">Threshold AQI Notifications, Alert Log, Indoor/Outdoor UM Activity Planner &amp; 7-Day Zone Trends</string>
+    <string name="alerts_branch_name">feature/alerts</string>
+    <string name="alerts_package_name">com.example.udaraku.feature.alerts</string>
+</resources>

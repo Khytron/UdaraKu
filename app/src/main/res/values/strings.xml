@@ -1,3 +1,18 @@
 <resources>
     <string name="app_name">UdaraKu</string>
+    <string name="app_tagline">Universiti Malaya Air Quality &amp; Hazard Companion</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_feed">Feed</string>
+    <string name="nav_report">Report</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_ai_chat">AI Chat</string>
+    <string name="nav_profile">Health Profile &amp; Auth</string>
+
+    <!-- Common Shared Labels -->
+    <string name="common_um_campus">Universiti Malaya</string>
+    <string name="common_branch_label">Feature Branch</string>
+    <string name="common_owner_label">Package</string>
+    <string name="common_skeleton_notice">Skeleton placeholder ready for parallel team development.</string>
 </resources>

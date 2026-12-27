@@ -2,4 +2,50 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- UdaraKu Brand Palette -->
+    <color name="udara_primary">#0F766E</color>
+    <color name="udara_on_primary">#FFFFFF</color>
+    <color name="udara_primary_container">#CCFBF1</color>
+    <color name="udara_on_primary_container">#042F2E</color>
+
+    <color name="udara_secondary">#0369A1</color>
+    <color name="udara_on_secondary">#FFFFFF</color>
+    <color name="udara_secondary_container">#E0F2FE</color>
+    <color name="udara_on_secondary_container">#0C4A6E</color>
+
+    <color name="udara_surface">#F8FAFC</color>
+    <color name="udara_surface_card">#FFFFFF</color>
+    <color name="udara_surface_variant">#E2E8F0</color>
+    <color name="udara_on_surface">#0F172A</color>
+    <color name="udara_on_surface_muted">#475569</color>
+    <color name="udara_outline">#CBD5E1</color>
+
+    <!-- Dark Mode Brand Surface Overrides -->
+    <color name="udara_dark_primary">#2DD4BF</color>
+    <color name="udara_dark_on_primary">#042F2E</color>
+    <color name="udara_dark_primary_container">#115E59</color>
+    <color name="udara_dark_on_primary_container">#CCFBF1</color>
+    <color name="udara_dark_surface">#0B1220</color>
+    <color name="udara_dark_surface_card">#111827</color>
+    <color name="udara_dark_on_surface">#F1F5F9</color>
+
+    <!-- Standardized AQI Status Colors (Text + Badge Background) -->
+    <color name="aqi_good">#15803D</color>
+    <color name="aqi_good_bg">#DCFCE7</color>
+    <color name="aqi_moderate">#A16207</color>
+    <color name="aqi_moderate_bg">#FEF9C3</color>
+    <color name="aqi_usg">#C2410C</color>
+    <color name="aqi_usg_bg">#FFEDD5</color>
+    <color name="aqi_unhealthy">#B91C1C</color>
+    <color name="aqi_unhealthy_bg">#FEE2E2</color>
+    <color name="aqi_very_unhealthy">#7E22CE</color>
+    <color name="aqi_very_unhealthy_bg">#F3E8FF</color>
+    <color name="aqi_hazardous">#881337</color>
+    <color name="aqi_hazardous_bg">#FFE4E6</color>
+
+    <!-- Hazard Severity Colors -->
+    <color name="severity_low">#0284C7</color>
+    <color name="severity_moderate">#D97706</color>
+    <color name="severity_high">#DC2626</color>
 </resources>
