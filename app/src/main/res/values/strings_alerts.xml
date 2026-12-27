@@ -4,4 +4,81 @@
     <string name="alerts_subtitle">Threshold AQI Notifications, Alert Log, Indoor/Outdoor UM Activity Planner &amp; 7-Day Zone Trends</string>
     <string name="alerts_branch_name">feature/alerts</string>
     <string name="alerts_package_name">com.example.udaraku.feature.alerts</string>
+
+    <!-- Screen 1: Alerts Dashboard & Settings -->
+    <string name="alerts_live_exposure_title">Current Campus Exposure</string>
+    <string name="alerts_live_aqi_value">AQI %1$d</string>
+    <string name="alerts_pollutants_format">PM2.5: %1$.1f µg/m³  •  PM10: %2$.1f µg/m³  •  O₃: %3$.1f µg/m³</string>
+    <string name="alerts_sensitivity_chip">Profile: %1$s</string>
+    <string name="alerts_status_within_limit">Safe: below your limit of AQI %1$d</string>
+    <string name="alerts_status_exceeded">Alert: AQI %1$d meets/exceeds your limit (%2$d)</string>
+    <string name="alerts_status_disabled">Alerts are currently paused</string>
+    <string name="alerts_status_cached_suffix"> (cached)</string>
+    <string name="alerts_btn_check_live">Check Live AQI</string>
+    <string name="alerts_btn_open_planner">Open Planner &amp; Trends</string>
+
+    <!-- Planner Launcher Card -->
+    <string name="alerts_launcher_title">Safe Activity Planner &amp; 7-Day Trends</string>
+    <string name="alerts_launcher_subtitle">Get indoor/outdoor UM alternatives (e.g., Tasik Varsiti vs. Sports Centre) and inspect recurring hotspot zones.</string>
+
+    <!-- Settings Card -->
+    <string name="alerts_settings_title">Threshold &amp; Notifications</string>
+    <string name="alerts_switch_enable">Enable AQI Threshold Alerts</string>
+    <string name="alerts_permission_warning">Allow notifications on Android 13+ so UdaraKu can alert you when AQI spikes.</string>
+    <string name="alerts_btn_allow_permission">Allow Notifications</string>
+    <string name="alerts_threshold_label">Alert Limit: AQI %1$d</string>
+    <string name="alerts_threshold_source_recommended">%1$s • Recommended for %2$s</string>
+    <string name="alerts_threshold_source_custom">%1$s • Custom threshold</string>
+    <string name="alerts_btn_use_recommended">Use Recommended (AQI %1$d)</string>
+    <string name="alerts_btn_simulate">Simulate High AQI Alert</string>
+    <string name="alerts_snackbar_simulated_sent">Simulated alert sent &amp; logged (AQI %1$d).</string>
+    <string name="alerts_snackbar_simulated_logged_only">Logged simulated alert (AQI %1$d). Grant notification permission for system banners.</string>
+    <string name="alerts_snackbar_live_triggered">Live AQI alert triggered &amp; logged (AQI %1$d).</string>
+    <string name="alerts_snackbar_live_suppressed">AQI %1$d exceeds limit, notification paused by 30-min cooldown.</string>
+    <string name="alerts_snackbar_live_safe">Campus air quality (AQI %1$d) is below your limit (%2$d).</string>
+    <string name="alerts_snackbar_live_error">Could not refresh live AQI: %1$s</string>
+    <string name="alerts_snackbar_permission_granted">Notifications enabled for UdaraKu AQI alerts.</string>
+    <string name="alerts_snackbar_permission_denied">Notification permission denied. Alerts will still appear in your in-app log.</string>
+    <string name="alerts_snackbar_reset_recommended">Reset alert limit to recommended AQI %1$d.</string>
+    <string name="alerts_dialog_clear_title">Clear alert log?</string>
+    <string name="alerts_dialog_clear_message">This will remove all %1$d recorded alert(s) from this device.</string>
+    <string name="alerts_dialog_clear_confirm">Clear All</string>
+    <string name="alerts_dialog_cancel">Cancel</string>
+
+    <!-- Alert Log -->
+    <string name="alerts_log_title">In-App Alert Log</string>
+    <string name="alerts_log_unread_badge">%1$d unread</string>
+    <string name="alerts_btn_mark_all_read">Mark all read</string>
+    <string name="alerts_btn_clear_log">Clear</string>
+    <string name="alerts_log_empty">No alerts recorded yet. Tap \"Simulate High AQI Alert\" to test your notification and log.</string>
+    <string name="alerts_log_comparison">AQI %1$d ≥ limit %2$d</string>
+    <string name="alerts_btn_acknowledge">Mark Read</string>
+    <string name="alerts_badge_read">Read</string>
+
+    <!-- Screen 2: Safe Activity Planner & 7-Day Zone Trends -->
+    <string name="alerts_planner_title">Planner &amp; Zone Trends</string>
+    <string name="alerts_planner_section_title">Safe Activity Planner</string>
+    <string name="alerts_planner_section_subtitle">Rule-based indoor vs. outdoor UM suggestions using live AQI and respiratory sensitivity.</string>
+    <string name="alerts_planner_activity_label">Planned Activity</string>
+    <string name="alerts_planner_zone_label">UM Campus Zone</string>
+    <string name="alerts_planner_sensitivity_label">Preview Sensitivity Profile</string>
+    <string name="alerts_planner_venue_label">Recommended Venue</string>
+    <string name="alerts_planner_precaution_label">Health &amp; Mask Precaution</string>
+    <string name="alerts_planner_window_label">Best Cleaner Window Today</string>
+    <string name="alerts_planner_score_format">Live AQI %1$d  •  Adjusted risk score %2$d</string>
+
+    <!-- 7-Day Trends -->
+    <string name="alerts_trends_section_title">7-Day Campus Zone Trends</string>
+    <string name="alerts_trends_section_subtitle">Aggregated hazard report counts over the past 7 days to highlight recurring problem spots.</string>
+    <string name="alerts_trends_filter_all">All UM Zones</string>
+    <string name="alerts_trends_filter_saved">My Saved Zones</string>
+    <string name="alerts_trends_btn_refresh">Refresh</string>
+    <string name="alerts_trends_stat_total">Total (7d)</string>
+    <string name="alerts_trends_stat_active">Active</string>
+    <string name="alerts_trends_stat_top_zone">Top Zone</string>
+    <string name="alerts_trends_none">No hazard reports recorded in the last 7 days for this filter.</string>
+    <string name="alerts_trends_report_count">%1$d report(s)</string>
+    <string name="alerts_trends_active_cleared">%1$d active • %2$d cleared</string>
+    <string name="alerts_trends_dominant_format">Mostly %1$s • Peak: %2$s</string>
+    <string name="alerts_trends_error">Unable to load zone trends: %1$s</string>
 </resources>
