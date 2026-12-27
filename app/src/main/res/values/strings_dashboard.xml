@@ -1,0 +1,7 @@
+<resources>
+    <!-- Live Air Quality Dashboard & Hourly Forecast (feature/dashboard) -->
+    <string name="dashboard_title">UM Air Quality Dashboard</string>
+    <string name="dashboard_subtitle">Live AQI, PM2.5, PM10 &amp; O₃ from Open-Meteo API with Hourly Forecast &amp; Offline Cache</string>
+    <string name="dashboard_branch_name">feature/dashboard</string>
+    <string name="dashboard_package_name">com.example.udaraku.feature.dashboard</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <!-- Live Hazard Feed & Community Verification (feature/feed) -->
+    <string name="feed_title">Live Hazard Feed</string>
+    <string name="feed_subtitle">Real-time Campus Reports with Search, Zone/Category Filter Chips, Detail View &amp; Confirm/Cleared Toggles</string>
+    <string name="feed_branch_name">feature/feed</string>
+    <string name="feed_package_name">com.example.udaraku.feature.feed</string>
+</resources>

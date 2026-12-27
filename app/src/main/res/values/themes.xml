@@ -1,9 +1,20 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.MarketplaceUM" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<resources>
+    <!-- Base light theme for UdaraKu (Material 3) -->
+    <style name="Base.Theme.UdaraKu" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/udara_primary</item>
+        <item name="colorOnPrimary">@color/udara_on_primary</item>
+        <item name="colorPrimaryContainer">@color/udara_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/udara_on_primary_container</item>
+        <item name="colorSecondary">@color/udara_secondary</item>
+        <item name="colorOnSecondary">@color/udara_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/udara_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/udara_on_secondary_container</item>
+        <item name="android:colorBackground">@color/udara_surface</item>
+        <item name="colorSurface">@color/udara_surface</item>
+        <item name="colorOnSurface">@color/udara_on_surface</item>
+        <item name="colorSurfaceVariant">@color/udara_surface_variant</item>
+        <item name="colorOutline">@color/udara_outline</item>
     </style>
 
-    <style name="Theme.MarketplaceUM" parent="Base.Theme.MarketplaceUM" />
+    <style name="Theme.UdaraKu" parent="Base.Theme.UdaraKu" />
 </resources>

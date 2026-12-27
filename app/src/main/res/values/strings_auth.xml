@@ -1,0 +1,7 @@
+<resources>
+    <!-- Auth, Health Profile & Saved Zones (feature/auth) -->
+    <string name="auth_title">Auth &amp; Health Profile</string>
+    <string name="auth_subtitle">Firebase Login, Registration, Password Reset, Respiratory Sensitivity &amp; Saved UM Zones</string>
+    <string name="auth_branch_name">feature/auth</string>
+    <string name="auth_package_name">com.example.udaraku.feature.auth</string>
+</resources>

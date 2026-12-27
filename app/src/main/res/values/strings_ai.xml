@@ -1,0 +1,7 @@
+<resources>
+    <!-- AI Air-Health Assistant & Zone Summarizer (feature/ai-chat) -->
+    <string name="ai_title">AI Air-Health Assistant</string>
+    <string name="ai_subtitle">English/BM Haze &amp; Asthma Chatbot (Gemini API) + One-Tap UM Zone Report Summarizer</string>
+    <string name="ai_branch_name">feature/ai-chat</string>
+    <string name="ai_package_name">com.example.udaraku.feature.ai</string>
+</resources>
