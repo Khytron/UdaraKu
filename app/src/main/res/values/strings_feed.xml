@@ -4,4 +4,36 @@
     <string name="feed_subtitle">Real-time Campus Reports with Search, Zone/Category Filter Chips, Detail View &amp; Confirm/Cleared Toggles</string>
     <string name="feed_branch_name">feature/feed</string>
     <string name="feed_package_name">com.example.udaraku.feature.feed</string>
+
+    <string name="feed_search_hint">Search smoke, dust, zone, or note…</string>
+    <string name="feed_filter_zone_label">Filter by UM Zone</string>
+    <string name="feed_filter_zone_all">All UM Zones</string>
+    <string name="feed_status_active">Active</string>
+    <string name="feed_status_all">All</string>
+    <string name="feed_status_cleared">Cleared</string>
+    <string name="feed_cat_all">All Types</string>
+    <string name="feed_sort_recent">Most Recent</string>
+    <string name="feed_sort_confirmed">Top Confirmed</string>
+    <string name="feed_summary_count">%1$d report(s) • %2$d active</string>
+    <string name="feed_btn_refresh">Refresh</string>
+    <string name="feed_empty">No campus hazard reports match your current filters.</string>
+
+    <string name="feed_badge_active">Active Hotspot</string>
+    <string name="feed_badge_cleared">Cleared</string>
+    <string name="feed_btn_confirm">Confirm (%1$d)</string>
+    <string name="feed_btn_confirmed">Confirmed (%1$d)</string>
+    <string name="feed_btn_mark_cleared">Cleared (%1$d)</string>
+    <string name="feed_photo_desc">Hazard report photo</string>
+
+    <string name="feed_detail_title">Hazard Report Detail</string>
+    <string name="feed_detail_indoor_tip_label">Safer Indoor Alternative Nearby</string>
+    <string name="feed_detail_note_label">Reporter Note</string>
+    <string name="feed_detail_verify_label">Community Verification</string>
+    <string name="feed_detail_auto_clear_hint">Reports automatically mark as Cleared after %1$d cleared votes.</string>
+    <string name="feed_detail_not_found">This report is no longer available.</string>
+    <string name="feed_msg_confirmed">Confirmed — still happening.</string>
+    <string name="feed_msg_unconfirmed">Removed your confirmation vote.</string>
+    <string name="feed_msg_marked_cleared">Marked as cleared (%1$d/%2$d).</string>
+    <string name="feed_msg_auto_cleared">Community confirmed: report marked Cleared.</string>
+    <string name="feed_msg_uncleared">Removed your cleared vote.</string>
 </resources>
