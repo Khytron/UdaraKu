@@ -4,4 +4,7 @@
     <string name="ai_subtitle">English/BM Haze &amp; Asthma Chatbot (Gemini API) + One-Tap UM Zone Report Summarizer</string>
     <string name="ai_branch_name">feature/ai-chat</string>
     <string name="ai_package_name">com.example.udaraku.feature.ai</string>
+    <string name="ai_chip_title">AI Air Health Assistant</string>
+    <string name="ai_greeting">👋 Hello! I am your Universiti Malaya Air-Health Assistant. Ask me about air quality, haze precautions, or practical health guidance.</string>
+    <string name="ai_hint">Ask AI Air Health Assistant...</string>
 </resources>
