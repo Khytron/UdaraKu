@@ -4,4 +4,36 @@
     <string name="dashboard_subtitle">Live AQI, PM2.5, PM10 &amp; O₃ from Open-Meteo API with Hourly Forecast &amp; Offline Cache</string>
     <string name="dashboard_branch_name">feature/dashboard</string>
     <string name="dashboard_package_name">com.example.udaraku.feature.dashboard</string>
+
+    <string name="dashboard_campus_label">Universiti Malaya • Kuala Lumpur</string>
+    <string name="dashboard_source_live">Live • Open-Meteo</string>
+    <string name="dashboard_source_cache">Offline Cache</string>
+    <string name="dashboard_updated_format">Updated %1$s</string>
+    <string name="dashboard_aqi_unit">US AQI</string>
+    <string name="dashboard_btn_refresh">Refresh</string>
+
+    <string name="dashboard_pollutants_title">Pollutant Breakdown</string>
+    <string name="dashboard_label_pm25">PM2.5</string>
+    <string name="dashboard_label_pm10">PM10</string>
+    <string name="dashboard_label_ozone">O₃</string>
+    <string name="dashboard_value_ug">%1$.1f</string>
+    <string name="dashboard_unit_ug">µg/m³</string>
+
+    <string name="dashboard_clean_window_title">Best Outdoor Window Today</string>
+    <string name="dashboard_clean_window_format">%1$s — AQI %2$d (%3$s)</string>
+    <string name="dashboard_clean_window_empty">Refresh live data to compute today\'s cleanest hour.</string>
+
+    <string name="dashboard_hourly_title">Hourly Air Quality Forecast</string>
+    <string name="dashboard_hourly_subtitle">Swipe to compare cleaner hours for walking to class or exercising.</string>
+    <string name="dashboard_hourly_aqi">AQI %1$d</string>
+    <string name="dashboard_hourly_metrics">PM2.5 %1$.1f • PM10 %2$.1f • O₃ %3$.1f µg/m³</string>
+    <string name="dashboard_hourly_empty">No hourly forecast loaded yet.</string>
+
+    <string name="dashboard_quick_actions">Quick Actions</string>
+    <string name="dashboard_action_alerts">Alerts &amp; Planner</string>
+    <string name="dashboard_action_report">Report Hazard</string>
+
+    <string name="dashboard_snackbar_refreshed">Live UM air quality updated (AQI %1$d).</string>
+    <string name="dashboard_snackbar_offline">No connection — showing last cached reading (AQI %1$d).</string>
+    <string name="dashboard_snackbar_error">Could not fetch Open-Meteo data: %1$s</string>
 </resources>
