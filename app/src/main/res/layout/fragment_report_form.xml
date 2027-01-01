@@ -59,5 +59,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/report_submit" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/report_btn_delete"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/report_delete"
+            android:textColor="@color/severity_high"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

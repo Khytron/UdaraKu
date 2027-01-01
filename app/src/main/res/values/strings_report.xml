@@ -16,4 +16,11 @@
     <string name="report_note_required">Please add a note</string>
     <string name="report_sign_in">Please sign in first</string>
     <string name="report_save_failed">Could not save the report</string>
+    <string name="report_delete">Delete report</string>
+    <string name="report_delete_confirm_title">Delete report?</string>
+    <string name="report_delete_confirm_message">This will permanently remove your hazard report.</string>
+    <string name="report_delete_confirm">Delete</string>
+    <string name="report_cancel">Cancel</string>
+    <string name="report_delete_failed">Could not delete the report</string>
+    <string name="report_load_failed">Could not load reports</string>
 </resources>
