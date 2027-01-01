@@ -1,6 +1,7 @@
 package com.example.udaraku.feature.feed;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.example.udaraku.core.constants.AppConstants;
 import com.example.udaraku.core.data.DataCallback;
@@ -27,9 +28,15 @@ public class HazardFeedRepository implements HazardReportProvider {
 
     private final CollectionReference collection;
     private final StubCoreDataProvider stubProvider;
+    private final FeedVotePreferences votePreferences;
     private final List<HazardReport> localFallbackReports = new ArrayList<>();
 
     public HazardFeedRepository() {
+        this(null);
+    }
+
+    public HazardFeedRepository(@Nullable FeedVotePreferences votePreferences) {
+        this.votePreferences = votePreferences;
         CollectionReference col = null;
         try {
             col = FirebaseFirestore.getInstance()
@@ -92,6 +99,14 @@ public class HazardFeedRepository implements HazardReportProvider {
      * Increments the "Still Happening" confirm count for a hazard report.
      */
     public void confirmReport(@NonNull String reportId, @NonNull DataCallback<Void> callback) {
+        if (votePreferences != null && votePreferences.hasUserConfirmed(reportId)) {
+            callback.onError("ALREADY_CONFIRMED");
+            return;
+        }
+        if (votePreferences != null) {
+            votePreferences.recordUserConfirm(reportId);
+        }
+
         long now = System.currentTimeMillis();
 
         // Update local fallback copy first
@@ -126,6 +141,14 @@ public class HazardFeedRepository implements HazardReportProvider {
      * Automatically sets `cleared = true` if the updated cleared count reaches `AUTO_CLEAR_THRESHOLD` (3).
      */
     public void markReportCleared(@NonNull String reportId, @NonNull DataCallback<Void> callback) {
+        if (votePreferences != null && votePreferences.hasUserCleared(reportId)) {
+            callback.onError("ALREADY_CLEARED");
+            return;
+        }
+        if (votePreferences != null) {
+            votePreferences.recordUserClear(reportId);
+        }
+
         long now = System.currentTimeMillis();
 
         int currentClearedCount = 0;

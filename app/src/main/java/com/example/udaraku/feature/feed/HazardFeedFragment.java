@@ -33,6 +33,7 @@ import java.util.List;
 public class HazardFeedFragment extends Fragment implements HazardFeedAdapter.OnReportActionListener {
 
     private FragmentHazardFeedBinding binding;
+    private FeedVotePreferences votePreferences;
     private HazardFeedRepository repository;
     private HazardFeedAdapter adapter;
     private ListenerRegistration reportsListenerRegistration;
@@ -55,11 +56,12 @@ public class HazardFeedFragment extends Fragment implements HazardFeedAdapter.On
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        repository = new HazardFeedRepository();
+        votePreferences = new FeedVotePreferences(requireContext());
+        repository = new HazardFeedRepository(votePreferences);
         // Register repository with ServiceLocator for cross-module integration
         ServiceLocator.setHazardReportProvider(repository);
 
-        adapter = new HazardFeedAdapter(this);
+        adapter = new HazardFeedAdapter(this, votePreferences);
         binding.feedRecyclerView.setAdapter(adapter);
 
         setupZoneChips();
@@ -208,7 +210,12 @@ public class HazardFeedFragment extends Fragment implements HazardFeedAdapter.On
 
             @Override
             public void onError(@NonNull String errorMessage) {
-                // Handled in repository fallback
+                if (!isAdded() || getContext() == null) {
+                    return;
+                }
+                if ("ALREADY_CONFIRMED".equals(errorMessage)) {
+                    Toast.makeText(requireContext(), R.string.feed_already_confirmed, Toast.LENGTH_SHORT).show();
+                }
             }
         });
     }
@@ -230,7 +237,12 @@ public class HazardFeedFragment extends Fragment implements HazardFeedAdapter.On
 
             @Override
             public void onError(@NonNull String errorMessage) {
-                // Handled in repository fallback
+                if (!isAdded() || getContext() == null) {
+                    return;
+                }
+                if ("ALREADY_CLEARED".equals(errorMessage)) {
+                    Toast.makeText(requireContext(), R.string.feed_already_cleared, Toast.LENGTH_SHORT).show();
+                }
             }
         });
     }

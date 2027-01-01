@@ -14,13 +14,17 @@
 
     <!-- Report Card Item -->
     <string name="feed_still_happening">Still Happening (%1$d)</string>
+    <string name="feed_button_confirmed">Confirmed (%1$d)</string>
     <string name="feed_mark_cleared">Mark Cleared (%1$d/%2$d)</string>
+    <string name="feed_button_cleared">Cleared (%1$d/%2$d)</string>
     <string name="feed_cleared_badge">Cleared</string>
     <string name="feed_report_time_ago">Reported %1$s ago</string>
     <string name="feed_report_just_now">Reported just now</string>
     <string name="feed_confirm_success">Thank you! Report confirmed still happening.</string>
     <string name="feed_cleared_success">Report updated.</string>
     <string name="feed_auto_cleared_notice">Report auto-cleared by community consensus!</string>
+    <string name="feed_already_confirmed">You have already confirmed this hazard report.</string>
+    <string name="feed_already_cleared">You have already marked this hazard report as cleared.</string>
 
     <!-- Empty State -->
     <string name="feed_empty_title">No Active Campus Hazards</string>

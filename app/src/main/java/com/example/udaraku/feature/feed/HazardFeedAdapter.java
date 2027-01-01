@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.udaraku.R;
@@ -37,9 +38,16 @@ public class HazardFeedAdapter extends RecyclerView.Adapter<HazardFeedAdapter.Re
 
     private final List<HazardReport> reports = new ArrayList<>();
     private final OnReportActionListener actionListener;
+    private final FeedVotePreferences votePreferences;
 
     public HazardFeedAdapter(@NonNull OnReportActionListener actionListener) {
+        this(actionListener, null);
+    }
+
+    public HazardFeedAdapter(@NonNull OnReportActionListener actionListener,
+                             @Nullable FeedVotePreferences votePreferences) {
         this.actionListener = actionListener;
+        this.votePreferences = votePreferences;
     }
 
     public void setReports(@NonNull List<HazardReport> newReports) {
@@ -114,12 +122,31 @@ public class HazardFeedAdapter extends RecyclerView.Adapter<HazardFeedAdapter.Re
                 binding.feedItemPhoto.setVisibility(View.GONE);
             }
 
-            // Confirm & Clear action buttons
-            binding.feedItemBtnConfirm.setText(binding.getRoot().getContext().getString(
-                    R.string.feed_still_happening, report.getConfirmCount()));
+            // Voting status
+            boolean hasConfirmed = votePreferences != null && votePreferences.hasUserConfirmed(report.getId());
+            boolean hasCleared = votePreferences != null && votePreferences.hasUserCleared(report.getId());
 
-            binding.feedItemBtnClear.setText(binding.getRoot().getContext().getString(
-                    R.string.feed_mark_cleared, report.getClearedCount(), AppConstants.AUTO_CLEAR_THRESHOLD));
+            // Confirm button state
+            if (hasConfirmed) {
+                binding.feedItemBtnConfirm.setText(binding.getRoot().getContext().getString(
+                        R.string.feed_button_confirmed, report.getConfirmCount()));
+                binding.feedItemBtnConfirm.setEnabled(false);
+            } else {
+                binding.feedItemBtnConfirm.setText(binding.getRoot().getContext().getString(
+                        R.string.feed_still_happening, report.getConfirmCount()));
+                binding.feedItemBtnConfirm.setEnabled(true);
+            }
+
+            // Clear button state
+            if (hasCleared) {
+                binding.feedItemBtnClear.setText(binding.getRoot().getContext().getString(
+                        R.string.feed_button_cleared, report.getClearedCount(), AppConstants.AUTO_CLEAR_THRESHOLD));
+                binding.feedItemBtnClear.setEnabled(false);
+            } else {
+                binding.feedItemBtnClear.setText(binding.getRoot().getContext().getString(
+                        R.string.feed_mark_cleared, report.getClearedCount(), AppConstants.AUTO_CLEAR_THRESHOLD));
+                binding.feedItemBtnClear.setEnabled(true);
+            }
 
             binding.feedItemBtnConfirm.setOnClickListener(v -> actionListener.onConfirmReport(report));
             binding.feedItemBtnClear.setOnClickListener(v -> actionListener.onClearReport(report));
