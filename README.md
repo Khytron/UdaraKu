@@ -101,7 +101,7 @@ app/src/main/
 - **Language:** Java 11
 - **UI:** XML + ViewBinding + Material 3 (`Theme.Material3.DayNight.NoActionBar`)
 - **Min / Target SDK:** `minSdk = 24`, `targetSdk = 37`
-- **Build System:** Gradle 9.6.0 / AGP 9.4.0
+- **Build System:** Gradle 9.6.0 / AGP 9.5.3
 
 ---
 
