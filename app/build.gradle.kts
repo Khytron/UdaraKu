@@ -2,8 +2,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    // TODO(leader): Uncomment after placing app/google-services.json from Firebase Console
-    // id("com.google.gms.google-services")
+    alias(libs.plugins.google.services)
 }
 
 val localProperties = Properties().apply {
@@ -51,6 +50,9 @@ android {
 }
 
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.ai)
+    implementation(libs.guava)
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)

@@ -11,9 +11,9 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
-import com.example.udaraku.BuildConfig;
 import com.example.udaraku.core.data.AirQualityProvider;
 import com.example.udaraku.core.data.AuthProfileProvider;
 import com.example.udaraku.core.data.DataCallback;
@@ -24,31 +24,37 @@ import com.example.udaraku.core.model.HazardReport;
 import com.example.udaraku.core.model.UserProfile;
 import com.example.udaraku.databinding.FragmentAiChatBinding;
 import com.google.android.material.card.MaterialCardView;
+import com.google.common.util.concurrent.FutureCallback;
+import com.google.common.util.concurrent.Futures;
+import com.google.common.util.concurrent.ListenableFuture;
+import com.google.firebase.ai.FirebaseAI;
+import com.google.firebase.ai.GenerativeModel;
+import com.google.firebase.ai.java.GenerativeModelFutures;
+import com.google.firebase.ai.type.Content;
+import com.google.firebase.ai.type.GenerateContentResponse;
+import com.google.firebase.ai.type.GenerativeBackend;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executors;
 
 /**
- * AI Air Health Assistant fragment.
- * Consumes AuthProfileProvider, AirQualityProvider, and HazardReportProvider from ServiceLocator,
- * builds context-aware prompts via GeminiPromptBuilder, makes live REST calls to the Gemini API,
- * maintains a loading/wait state on inputs, and preserves chat history across tab switches.
+ * AI Air-Health Assistant fragment powered by Firebase AI Logic (Gemini Developer API).
+ * No hardcoded API key or local.properties secret is required — all teammates and users
+ * authenticate cleanly through Firebase configuration (app/google-services.json).
  */
 public class AiChatFragment extends Fragment {
 
-    private static final String GEMINI_MODEL = "gemini-3.8-flash";
+    private static final String GEMINI_MODEL = "gemini-3.5-flash-lite";
+    private static final String THINKING_TEXT = "⏳ Thinking...";
 
     // Static chat history list to persist conversation state across bottom navigation tab switches
     private static final List<ChatMessage> chatHistory = new ArrayList<>();
 
     private FragmentAiChatBinding binding;
+    private GenerativeModelFutures geminiModel;
+
+    private ChatMessage activeThinkingMessage;
+    private View activeThinkingView;
 
     private static class ChatMessage {
         private final String text;
@@ -81,12 +87,10 @@ public class AiChatFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Initialize chat history with greeting if empty
         if (chatHistory.isEmpty()) {
             chatHistory.add(new ChatMessage("Ask, explore and understand your air quality.", false));
         }
 
-        // Render all saved messages into container
         for (ChatMessage msg : chatHistory) {
             if (msg.isUser()) {
                 renderUserMessageBubble(msg.getText());
@@ -96,20 +100,30 @@ public class AiChatFragment extends Fragment {
         }
         scrollToBottom();
 
-        // Send button click
         binding.btnSend.setOnClickListener(v -> {
-            String prompt = binding.etUserPrompt.getText() != null ? binding.etUserPrompt.getText().toString().trim() : "";
+            String prompt = binding.etUserPrompt.getText() != null
+                    ? binding.etUserPrompt.getText().toString().trim()
+                    : "";
             if (!prompt.isEmpty()) {
                 binding.etUserPrompt.setText("");
                 setLoadingState(true);
 
-                // Save user message and render
                 chatHistory.add(new ChatMessage(prompt, true));
                 renderUserMessageBubble(prompt);
 
                 generateAiResponse(prompt);
             }
         });
+    }
+
+    @NonNull
+    private GenerativeModelFutures getOrCreateModel() {
+        if (geminiModel == null) {
+            GenerativeModel rawModel = FirebaseAI.getInstance(GenerativeBackend.googleAI())
+                    .generativeModel(GEMINI_MODEL);
+            geminiModel = GenerativeModelFutures.from(rawModel);
+        }
+        return geminiModel;
     }
 
     private int getThemeColor(int attrId) {
@@ -125,8 +139,8 @@ public class AiChatFragment extends Fragment {
         binding.btnSend.setAlpha(isLoading ? 0.5f : 1.0f);
     }
 
-    private void renderUserMessageBubble(String message) {
-        if (binding == null) return;
+    private View renderUserMessageBubble(String message) {
+        if (binding == null) return null;
 
         TextView textView = new TextView(requireContext());
         textView.setText(message);
@@ -148,10 +162,11 @@ public class AiChatFragment extends Fragment {
         cardView.addView(textView);
 
         binding.chatContainer.addView(cardView);
+        return cardView;
     }
 
-    private void renderAiMessageBubble(String response) {
-        if (binding == null) return;
+    private View renderAiMessageBubble(String response) {
+        if (binding == null) return null;
 
         TextView textView = new TextView(requireContext());
         textView.setText(response);
@@ -172,9 +187,30 @@ public class AiChatFragment extends Fragment {
         cardView.addView(textView);
 
         binding.chatContainer.addView(cardView);
+        return cardView;
+    }
+
+    private void showThinkingBubble() {
+        removeThinkingBubble();
+        activeThinkingMessage = new ChatMessage(THINKING_TEXT, false);
+        chatHistory.add(activeThinkingMessage);
+        activeThinkingView = renderAiMessageBubble(THINKING_TEXT);
+        scrollToBottom();
+    }
+
+    private void removeThinkingBubble() {
+        if (activeThinkingMessage != null) {
+            chatHistory.remove(activeThinkingMessage);
+            activeThinkingMessage = null;
+        }
+        if (binding != null && activeThinkingView != null) {
+            binding.chatContainer.removeView(activeThinkingView);
+            activeThinkingView = null;
+        }
     }
 
     private void addAiMessageAndSave(String response) {
+        removeThinkingBubble();
         setLoadingState(false);
         chatHistory.add(new ChatMessage(response, false));
         renderAiMessageBubble(response);
@@ -182,21 +218,16 @@ public class AiChatFragment extends Fragment {
     }
 
     private void scrollToBottom() {
-        binding.chatScroll.post(() -> binding.chatScroll.fullScroll(View.FOCUS_DOWN));
+        if (binding == null) return;
+        binding.chatScroll.post(() -> {
+            if (binding != null) {
+                binding.chatScroll.fullScroll(View.FOCUS_DOWN);
+            }
+        });
     }
 
     private void generateAiResponse(String userPrompt) {
-        String apiKey = BuildConfig.GEMINI_API_KEY;
-        if (apiKey == null || apiKey.isEmpty()) {
-            addAiMessageAndSave("⚠️ Gemini API Key not found in local.properties. Please add GEMINI_API_KEY=your_key to local.properties and rebuild.");
-            return;
-        }
-
-        // Show thinking indicator bubble and save to history
-        String thinkingMsg = "⏳ Thinking...";
-        chatHistory.add(new ChatMessage(thinkingMsg, false));
-        renderAiMessageBubble(thinkingMsg);
-        scrollToBottom();
+        showThinkingBubble();
 
         AuthProfileProvider authProvider = ServiceLocator.getAuthProfileProvider();
         AirQualityProvider aqiProvider = ServiceLocator.getAirQualityProvider();
@@ -208,200 +239,71 @@ public class AiChatFragment extends Fragment {
         hazardProvider.fetchRecentReports(new DataCallback<>() {
             @Override
             public void onSuccess(@NonNull List<HazardReport> reports) {
-                if (binding == null) return;
+                if (!isAdded() || binding == null) return;
 
-                // Remove the temporary "Thinking..." message from history and UI
-                if (!chatHistory.isEmpty()) {
-                    chatHistory.remove(chatHistory.size() - 1);
-                    int count = binding.chatContainer.getChildCount();
-                    if (count > 0) {
-                        binding.chatContainer.removeViewAt(count - 1);
-                    }
-                }
-
-                // Build context-aware system and user prompts using GeminiPromptBuilder
                 String systemPrompt = GeminiPromptBuilder.buildSystemPrompt();
-                String contextPrompt = GeminiPromptBuilder.buildContextPrompt(profile, reading, reports, userPrompt);
-
-                // Call live Gemini REST API using GEMINI_MODEL on v1 endpoint
-                callGeminiApi(systemPrompt, contextPrompt, apiKey);
+                String contextPrompt = GeminiPromptBuilder.buildContextPrompt(
+                        profile, reading, reports, userPrompt);
+                callFirebaseAi(systemPrompt + "\n\n" + contextPrompt);
             }
 
             @Override
             public void onError(@NonNull String errorMessage) {
-                if (binding != null) {
-                    // Remove temporary thinking message and show error
-                    if (!chatHistory.isEmpty()) {
-                        chatHistory.remove(chatHistory.size() - 1);
-                        int count = binding.chatContainer.getChildCount();
-                        if (count > 0) {
-                            binding.chatContainer.removeViewAt(count - 1);
-                        }
-                    }
-                    addAiMessageAndSave("Failed to load provider context: " + errorMessage);
-                }
+                if (!isAdded() || binding == null) return;
+                addAiMessageAndSave("Failed to load provider context: " + errorMessage);
             }
         });
     }
 
-    private static final int MAX_RETRIES = 4;
-    private static final long INITIAL_DELAY_MS = 1000L;
-    private static final long MAX_DELAY_MS = 60000L;
-
-    private boolean isTransientError(int responseCode) {
-        return responseCode == 429 || responseCode == 408 || (responseCode >= 500 && responseCode < 600);
-    }
-
-    private void callGeminiApi(String systemPrompt, String contextPrompt, String apiKey) {
-        Executors.newSingleThreadExecutor().execute(() -> {
-            int attempt = 0;
-            while (attempt <= MAX_RETRIES) {
-                if (attempt > 0) {
-                    // Exponential backoff with random jitter
-                    long backoff = (long) (INITIAL_DELAY_MS * Math.pow(2, attempt - 1));
-                    long jitter = (long) (Math.random() * Math.min(backoff, 1000L));
-                    long delayMs = Math.min(backoff + jitter, MAX_DELAY_MS);
-                    try {
-                        Thread.sleep(delayMs);
-                    } catch (InterruptedException ie) {
-                        Thread.currentThread().interrupt();
-                        return;
-                    }
-                }
-
-                try {
-                    URL url = new URL("https://generativelanguage.googleapis.com/v1/models/" + GEMINI_MODEL + ":generateContent?key=" + apiKey);
-                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("POST");
-                    conn.setRequestProperty("Content-Type", "application/json; utf-8");
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(15000);
-                    conn.setDoOutput(true);
-
-                    String combinedText = systemPrompt + "\n\n" + contextPrompt;
-                    String escapedText = combinedText.replace("\\", "\\\\")
-                            .replace("\"", "\\\"")
-                            .replace("\n", "\\n")
-                            .replace("\r", "");
-
-                    String jsonInputString = "{\n" +
-                            "  \"contents\": [\n" +
-                            "    {\n" +
-                            "      \"parts\": [\n" +
-                            "        { \"text\": \"" + escapedText + "\" }\n" +
-                            "      ]\n" +
-                            "    }\n" +
-                            "  ]\n" +
-                            "}";
-
-                    try (OutputStream os = conn.getOutputStream()) {
-                        byte[] input = jsonInputString.getBytes(StandardCharsets.UTF_8);
-                        os.write(input, 0, input.length);
-                    }
-
-                    int responseCode = conn.getResponseCode();
-                    if (responseCode == HttpURLConnection.HTTP_OK) {
-                        try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                            StringBuilder response = new StringBuilder();
-                            String line;
-                            while ((line = br.readLine()) != null) {
-                                response.append(line.trim());
-                            }
-
-                            String parsedResponse = extractGeminiText(response.toString());
-
-                            if (getActivity() != null) {
-                                getActivity().runOnUiThread(() -> {
-                                    if (binding != null) {
-                                        addAiMessageAndSave(parsedResponse);
-                                    }
-                                });
-                            }
-                        }
-                        return;
-                    }
-
-                    // Retry only on transient status codes (429, 408, 5xx)
-                    boolean isTransient = isTransientError(responseCode);
-                    if (isTransient && attempt < MAX_RETRIES) {
-                        attempt++;
-                        conn.disconnect();
-                        continue;
-                    }
-
-                    // Non-transient client errors (400, 401, 403, 404, etc.) or max retries exhausted
-                    StringBuilder errorResponse = new StringBuilder();
-                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getErrorStream() != null ? conn.getErrorStream() : conn.getInputStream(), StandardCharsets.UTF_8))) {
-                        String line;
-                        while ((line = br.readLine()) != null) {
-                            errorResponse.append(line.trim());
-                        }
-                    } catch (Exception ignored) {
-                    }
-
-                    String errorMsg = errorResponse.toString();
-                    if (getActivity() != null) {
-                        getActivity().runOnUiThread(() -> {
-                            if (binding != null) {
-                                addAiMessageAndSave("❌ Gemini API Error (HTTP " + responseCode + "):\n" + (errorMsg.isEmpty() ? "Please check your API key or model name." : errorMsg));
-                            }
-                        });
-                    }
-                    return;
-
-                } catch (Exception e) {
-                    // Retry on network exception if under max retries
-                    if (attempt < MAX_RETRIES) {
-                        attempt++;
-                        continue;
-                    }
-                    if (getActivity() != null) {
-                        getActivity().runOnUiThread(() -> {
-                            if (binding != null) {
-                                addAiMessageAndSave("❌ Network Error connecting to Gemini API: " + e.getMessage());
-                            }
-                        });
-                    }
-                    return;
-                }
-            }
-        });
-    }
-
-    private String extractGeminiText(String json) {
+    private void callFirebaseAi(@NonNull String combinedPrompt) {
         try {
-            int textIndex = json.indexOf("\"text\":");
-            if (textIndex != -1) {
-                int startQuote = json.indexOf("\"", textIndex + 7);
-                if (startQuote != -1) {
-                    StringBuilder sb = new StringBuilder();
-                    boolean escaped = false;
-                    for (int i = startQuote + 1; i < json.length(); i++) {
-                        char c = json.charAt(i);
-                        if (escaped) {
-                            if (c == 'n') sb.append('\n');
-                            else if (c == 't') sb.append('\t');
-                            else sb.append(c);
-                            escaped = false;
-                        } else if (c == '\\') {
-                            escaped = true;
-                        } else if (c == '"') {
-                            break;
-                        } else {
-                            sb.append(c);
-                        }
-                    }
-                    return sb.toString();
+            Content prompt = new Content.Builder()
+                    .addText(combinedPrompt)
+                    .build();
+
+            ListenableFuture<GenerateContentResponse> future = getOrCreateModel().generateContent(prompt);
+            Futures.addCallback(future, new FutureCallback<>() {
+                @Override
+                public void onSuccess(@Nullable GenerateContentResponse result) {
+                    if (!isAdded() || binding == null) return;
+                    String reply = (result != null && result.getText() != null && !result.getText().trim().isEmpty())
+                            ? result.getText().trim()
+                            : "I couldn't generate a response right now. Please try asking again.";
+                    addAiMessageAndSave(reply);
                 }
-            }
-        } catch (Exception ignored) {
+
+                @Override
+                public void onFailure(@NonNull Throwable t) {
+                    if (!isAdded() || binding == null) return;
+                    String detail = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
+                    addAiMessageAndSave(formatFriendlyError(detail));
+                }
+            }, ContextCompat.getMainExecutor(requireContext()));
+        } catch (Exception e) {
+            if (!isAdded() || binding == null) return;
+            String detail = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            addAiMessageAndSave(formatFriendlyError(detail));
         }
-        return json;
+    }
+
+    @NonNull
+    private String formatFriendlyError(@NonNull String detail) {
+        String lower = detail.toLowerCase();
+        if (lower.contains("api has not been used") || lower.contains("disabled")
+                || lower.contains("permission_denied") || lower.contains("firebaseai")) {
+            return "⚠️ Firebase AI Logic isn't activated yet on this Firebase project. Open Firebase Console → Build → AI Logic → Get started (Gemini Developer API), then try again.\n\nDetails: " + detail;
+        }
+        if (lower.contains("unable to resolve host") || lower.contains("timeout")
+                || lower.contains("network") || lower.contains("failed to connect")) {
+            return "❌ Connection issue reaching Gemini AI. Please check your internet connection and try again.";
+        }
+        return "❌ Unable to reach AI Air-Health Assistant: " + detail;
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        removeThinkingBubble();
         binding = null;
     }
 }
