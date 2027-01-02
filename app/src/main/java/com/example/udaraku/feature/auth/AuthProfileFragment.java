@@ -14,6 +14,8 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.example.udaraku.R;
+import com.example.udaraku.core.data.AuthProfileProvider;
+import com.example.udaraku.core.data.DataCallback;
 import com.example.udaraku.core.data.ServiceLocator;
 import com.example.udaraku.core.model.SensitivityLevel;
 import com.example.udaraku.core.model.UmZone;
@@ -33,8 +35,8 @@ import java.util.Set;
 
 /**
  * Auth, Health Profile &amp; Saved Zones screen ({@code feature/auth}).
- * Registers {@link AuthPreferencesRepository} into {@link ServiceLocator} so Alerts, Report,
- * and AI Chat read the student's sensitivity level and saved UM zones without exposing emails.
+ * Uses {@link AuthPreferencesRepository} backed by Firebase Auth and private Cloud Firestore
+ * {@code users/{uid}} documents without exposing student emails.
  */
 public class AuthProfileFragment extends Fragment {
 
@@ -58,8 +60,13 @@ public class AuthProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        authRepository = new AuthPreferencesRepository(requireContext());
-        ServiceLocator.setAuthProfileProvider(authRepository);
+        AuthProfileProvider existing = ServiceLocator.getAuthProfileProvider();
+        if (existing instanceof AuthPreferencesRepository) {
+            authRepository = (AuthPreferencesRepository) existing;
+        } else {
+            authRepository = new AuthPreferencesRepository(requireContext());
+            ServiceLocator.setAuthProfileProvider(authRepository);
+        }
 
         setupAuthFormListeners();
         setupProfileListeners();
@@ -81,9 +88,19 @@ public class AuthProfileFragment extends Fragment {
         binding.authBtnSubmit.setOnClickListener(v -> handleAuthSubmit());
         binding.authBtnForgotPassword.setOnClickListener(v -> showForgotPasswordDialog());
         binding.authBtnDemo.setOnClickListener(v -> {
-            authRepository.signInDemoStudent();
-            renderScreenState();
-            showSnackbar(getString(R.string.auth_msg_demo_success));
+            setBusy(true);
+            authRepository.signInDemoStudent((result, errorDetail) -> {
+                if (!isAdded() || binding == null) {
+                    return;
+                }
+                setBusy(false);
+                if (result == AuthPreferencesRepository.AuthResult.OK) {
+                    renderScreenState();
+                    showSnackbar(getString(R.string.auth_msg_demo_success));
+                } else {
+                    showAuthError(result, errorDetail);
+                }
+            });
         });
     }
 
@@ -95,6 +112,17 @@ public class AuthProfileFragment extends Fragment {
         });
 
         binding.authBtnSaveProfile.setOnClickListener(v -> handleSaveProfile());
+    }
+
+    private void setBusy(boolean busy) {
+        if (binding == null) {
+            return;
+        }
+        binding.authBtnSubmit.setEnabled(!busy);
+        binding.authBtnDemo.setEnabled(!busy);
+        binding.authBtnForgotPassword.setEnabled(!busy);
+        binding.authBtnSaveProfile.setEnabled(!busy);
+        binding.authBtnSignOut.setEnabled(!busy);
     }
 
     private void updateAuthModeUi() {
@@ -140,17 +168,24 @@ public class AuthProfileFragment extends Fragment {
                 return;
             }
 
-            AuthPreferencesRepository.AuthResult result =
-                    authRepository.register(name, email, password);
-            if (result == AuthPreferencesRepository.AuthResult.OK) {
-                clearSensitiveInputs();
-                renderScreenState();
-                showSnackbar(getString(R.string.auth_msg_register_success));
-            } else if (result == AuthPreferencesRepository.AuthResult.ACCOUNT_EXISTS) {
-                binding.authLayoutEmail.setError(getString(R.string.auth_err_account_exists));
-            } else {
-                showSnackbar(getString(R.string.auth_err_invalid_credentials));
-            }
+            setBusy(true);
+            authRepository.register(name, email, password, (result, errorDetail) -> {
+                if (!isAdded() || binding == null) {
+                    return;
+                }
+                setBusy(false);
+                if (result == AuthPreferencesRepository.AuthResult.OK) {
+                    clearSensitiveInputs();
+                    renderScreenState();
+                    showSnackbar(getString(R.string.auth_msg_register_success));
+                } else if (result == AuthPreferencesRepository.AuthResult.ACCOUNT_EXISTS) {
+                    binding.authLayoutEmail.setError(getString(R.string.auth_err_account_exists));
+                } else if (result == AuthPreferencesRepository.AuthResult.INVALID_PASSWORD) {
+                    binding.authLayoutPassword.setError(getString(R.string.auth_err_password));
+                } else {
+                    showAuthError(result, errorDetail);
+                }
+            });
         } else {
             if (!AuthValidator.isValidEmail(email)) {
                 binding.authLayoutEmail.setError(getString(R.string.auth_err_email));
@@ -161,14 +196,24 @@ public class AuthProfileFragment extends Fragment {
                 return;
             }
 
-            AuthPreferencesRepository.AuthResult result = authRepository.login(email, password);
-            if (result == AuthPreferencesRepository.AuthResult.OK) {
-                clearSensitiveInputs();
-                renderScreenState();
-                showSnackbar(getString(R.string.auth_msg_login_success));
-            } else {
-                binding.authLayoutPassword.setError(getString(R.string.auth_err_invalid_credentials));
-            }
+            setBusy(true);
+            authRepository.login(email, password, (result, errorDetail) -> {
+                if (!isAdded() || binding == null) {
+                    return;
+                }
+                setBusy(false);
+                if (result == AuthPreferencesRepository.AuthResult.OK) {
+                    clearSensitiveInputs();
+                    renderScreenState();
+                    showSnackbar(getString(R.string.auth_msg_login_success));
+                } else if (result == AuthPreferencesRepository.AuthResult.INVALID_CREDENTIALS
+                        || result == AuthPreferencesRepository.AuthResult.ACCOUNT_NOT_FOUND) {
+                    binding.authLayoutPassword.setError(
+                            getString(R.string.auth_err_invalid_credentials));
+                } else {
+                    showAuthError(result, errorDetail);
+                }
+            });
         }
     }
 
@@ -186,14 +231,7 @@ public class AuthProfileFragment extends Fragment {
         emailInput.setText(getText(binding.authInputEmail));
         emailLayout.addView(emailInput);
 
-        TextInputLayout passLayout = new TextInputLayout(requireContext());
-        passLayout.setHint(getString(R.string.auth_dialog_reset_new_password));
-        TextInputEditText passInput = new TextInputEditText(requireContext());
-        passInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        passLayout.addView(passInput);
-
         container.addView(emailLayout);
-        container.addView(passLayout);
 
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.auth_dialog_reset_title)
@@ -203,19 +241,22 @@ public class AuthProfileFragment extends Fragment {
                 .setPositiveButton(R.string.auth_dialog_reset_confirm, (dialog, which) -> {
                     String email = emailInput.getText() != null
                             ? emailInput.getText().toString().trim() : "";
-                    String newPass = passInput.getText() != null
-                            ? passInput.getText().toString() : "";
-                    AuthPreferencesRepository.AuthResult result =
-                            authRepository.resetPassword(email, newPass);
-                    if (result == AuthPreferencesRepository.AuthResult.OK) {
-                        showSnackbar(getString(R.string.auth_msg_reset_success));
-                    } else if (result == AuthPreferencesRepository.AuthResult.ACCOUNT_NOT_FOUND) {
-                        showSnackbar(getString(R.string.auth_err_account_not_found));
-                    } else if (result == AuthPreferencesRepository.AuthResult.INVALID_EMAIL) {
-                        showSnackbar(getString(R.string.auth_err_email));
-                    } else {
-                        showSnackbar(getString(R.string.auth_err_password));
-                    }
+                    setBusy(true);
+                    authRepository.resetPassword(email, (result, errorDetail) -> {
+                        if (!isAdded() || binding == null) {
+                            return;
+                        }
+                        setBusy(false);
+                        if (result == AuthPreferencesRepository.AuthResult.OK) {
+                            showSnackbar(getString(R.string.auth_msg_reset_success));
+                        } else if (result == AuthPreferencesRepository.AuthResult.INVALID_EMAIL) {
+                            showSnackbar(getString(R.string.auth_err_email));
+                        } else if (result == AuthPreferencesRepository.AuthResult.ACCOUNT_NOT_FOUND) {
+                            showSnackbar(getString(R.string.auth_err_account_not_found));
+                        } else {
+                            showAuthError(result, errorDetail);
+                        }
+                    });
                 })
                 .show();
     }
@@ -227,6 +268,20 @@ public class AuthProfileFragment extends Fragment {
 
         if (signedIn) {
             renderProfileSection(authRepository.getCachedProfile());
+            authRepository.fetchUserProfile(new DataCallback<UserProfile>() {
+                @Override
+                public void onSuccess(UserProfile data) {
+                    if (!isAdded() || binding == null || !authRepository.isSignedIn()) {
+                        return;
+                    }
+                    renderProfileSection(data);
+                }
+
+                @Override
+                public void onError(String message) {
+                    // Keep cached profile visible when offline.
+                }
+            });
         } else {
             updateAuthModeUi();
         }
@@ -308,12 +363,36 @@ public class AuthProfileFragment extends Fragment {
     private void handleSaveProfile() {
         String name = getText(binding.authProfileInputName);
         List<String> zones = new ArrayList<>(selectedZoneIds);
-        AuthPreferencesRepository.AuthResult result =
-                authRepository.saveProfile(name, selectedSensitivity, zones);
-        if (result == AuthPreferencesRepository.AuthResult.OK) {
-            showSnackbar(getString(R.string.auth_msg_profile_saved));
+        setBusy(true);
+        authRepository.saveProfile(name, selectedSensitivity, zones, (result, errorDetail) -> {
+            if (!isAdded() || binding == null) {
+                return;
+            }
+            setBusy(false);
+            if (result == AuthPreferencesRepository.AuthResult.OK) {
+                showSnackbar(getString(R.string.auth_msg_profile_saved));
+            } else if (result == AuthPreferencesRepository.AuthResult.INVALID_NAME) {
+                showSnackbar(getString(R.string.auth_err_name));
+            } else {
+                showAuthError(result, errorDetail);
+            }
+        });
+    }
+
+    private void showAuthError(@NonNull AuthPreferencesRepository.AuthResult result,
+                               @Nullable String errorDetail) {
+        if (result == AuthPreferencesRepository.AuthResult.NETWORK_ERROR) {
+            showSnackbar(getString(R.string.auth_err_network));
+        } else if (result == AuthPreferencesRepository.AuthResult.INVALID_CREDENTIALS) {
+            showSnackbar(getString(R.string.auth_err_invalid_credentials));
+        } else if (result == AuthPreferencesRepository.AuthResult.ACCOUNT_NOT_FOUND) {
+            showSnackbar(getString(R.string.auth_err_account_not_found));
+        } else if (result == AuthPreferencesRepository.AuthResult.ACCOUNT_EXISTS) {
+            showSnackbar(getString(R.string.auth_err_account_exists));
         } else {
-            showSnackbar(getString(R.string.auth_err_name));
+            String detail = (errorDetail != null && !errorDetail.trim().isEmpty())
+                    ? errorDetail.trim() : result.name();
+            showSnackbar(getString(R.string.auth_err_generic, detail));
         }
     }
 
