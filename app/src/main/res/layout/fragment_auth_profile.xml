@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Signed-Out: Login / Register Container -->
+        <!-- Signed-Out: Passwordless SiswaMail & Google Sign-In -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/auth_card_signed_out"
             android:layout_width="match_parent"
@@ -40,121 +40,63 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="6dp"
                     android:text="@string/auth_card_subtitle"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="@color/udara_on_surface_muted" />
 
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/auth_mode_chips"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/auth_btn_siswamail"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
+                    android:layout_marginTop="20dp"
+                    android:minHeight="52dp"
+                    android:text="@string/auth_btn_siswamail" />
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/auth_chip_login"
-                        style="@style/Widget.Material3.Chip.Filter"
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/auth_siswamail_caption"
+                    android:textAppearance="?attr/textAppearanceLabelSmall"
+                    android:textColor="@color/udara_on_surface_muted" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="?attr/colorOutlineVariant" />
+
+                    <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="@string/auth_tab_login" />
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/auth_divider_or"
+                        android:textAppearance="?attr/textAppearanceLabelSmall"
+                        android:textColor="@color/udara_on_surface_muted" />
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/auth_chip_register"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/auth_tab_register" />
-                </com.google.android.material.chip.ChipGroup>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/auth_layout_name"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:hint="@string/auth_hint_display_name"
-                    android:visibility="gone">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/auth_input_name"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textPersonName|textCapWords" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/auth_layout_email"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:hint="@string/auth_hint_email">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/auth_input_email"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textEmailAddress" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/auth_layout_password"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:hint="@string/auth_hint_password"
-                    app:endIconMode="password_toggle">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/auth_input_password"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textPassword" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/auth_layout_confirm_password"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:hint="@string/auth_hint_confirm_password"
-                    android:visibility="gone"
-                    app:endIconMode="password_toggle">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/auth_input_confirm_password"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textPassword" />
-                </com.google.android.material.textfield.TextInputLayout>
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="?attr/colorOutlineVariant" />
+                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/auth_btn_submit"
+                    android:id="@+id/auth_btn_google"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/auth_btn_login" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/auth_btn_forgot_password"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="end"
-                    android:text="@string/auth_btn_forgot_password" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/auth_btn_demo"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/auth_btn_demo" />
+                    android:minHeight="52dp"
+                    android:text="@string/auth_btn_google" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

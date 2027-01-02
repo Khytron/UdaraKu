@@ -1,50 +1,34 @@
 <resources>
     <!-- Auth, Health Profile & Saved Zones (feature/auth) -->
     <string name="auth_title">Auth &amp; Health Profile</string>
-    <string name="auth_subtitle">Login, Registration, Password Reset, Respiratory Sensitivity &amp; Saved UM Zones</string>
+    <string name="auth_subtitle">SiswaMail / Google Sign-In, Respiratory Sensitivity &amp; Saved UM Zones</string>
     <string name="auth_branch_name">feature/auth</string>
     <string name="auth_package_name">com.example.udaraku.feature.auth</string>
 
-    <!-- Auth Form -->
+    <!-- Signed-Out Card -->
     <string name="auth_card_title_login">Sign in to UdaraKu</string>
-    <string name="auth_card_title_register">Create UM Student Account</string>
-    <string name="auth_card_subtitle">Secured by Firebase Authentication. Your email stays private and is never exposed in public reports or feeds.</string>
-    <string name="auth_tab_login">Login</string>
-    <string name="auth_tab_register">Register</string>
-    <string name="auth_hint_display_name">Display Name</string>
-    <string name="auth_hint_email">Email address</string>
-    <string name="auth_hint_password">Password (min 6 characters)</string>
-    <string name="auth_hint_confirm_password">Confirm Password</string>
-    <string name="auth_btn_login">Sign In</string>
-    <string name="auth_btn_register">Create Account</string>
-    <string name="auth_btn_forgot_password">Forgot Password?</string>
-    <string name="auth_btn_demo">Continue as Demo UM Student</string>
+    <string name="auth_card_subtitle">Sign in with your UM SiswaMail or Google account. No password needed — your email stays private and is never shown in reports or feeds.</string>
+    <string name="auth_btn_siswamail">Sign in with SiswaMail (\@siswa.um.edu.my)</string>
+    <string name="auth_siswamail_caption">Recommended for Universiti Malaya students</string>
+    <string name="auth_divider_or">or</string>
+    <string name="auth_btn_google">Sign in with Google</string>
 
-    <!-- Validation & Feedback -->
+    <!-- Feedback & Errors -->
     <string name="auth_err_name">Please enter a display name (at least 2 characters).</string>
-    <string name="auth_err_email">Please enter a valid email address.</string>
-    <string name="auth_err_password">Password must be at least 6 characters.</string>
-    <string name="auth_err_password_mismatch">Passwords do not match.</string>
-    <string name="auth_err_account_exists">An account with this email already exists.</string>
-    <string name="auth_err_invalid_credentials">Incorrect email or password.</string>
-    <string name="auth_err_account_not_found">No registered account found for that email.</string>
+    <string name="auth_err_siswamail_required">Please choose your @siswa.um.edu.my or @um.edu.my account, or use Sign in with Google.</string>
+    <string name="auth_err_no_siswamail_account">No @siswa.um.edu.my account found on this device. Add your SiswaMail in Android Settings or tap Sign in with Google.</string>
+    <string name="auth_err_no_google_account">No Google account found on this device.</string>
+    <string name="auth_err_network">Network error. Please check your connection and try again.</string>
+    <string name="auth_err_generic">Sign-in failed: %1$s</string>
     <string name="auth_msg_login_success">Signed in successfully.</string>
-    <string name="auth_msg_register_success">Account created! Complete your health profile below.</string>
-    <string name="auth_msg_demo_success">Signed in as Demo UM Student.</string>
+    <string name="auth_msg_siswamail_success">Signed in with UM SiswaMail.</string>
     <string name="auth_msg_signed_out">Signed out.</string>
     <string name="auth_msg_profile_saved">Health profile &amp; saved UM zones updated.</string>
-    <string name="auth_msg_reset_success">Password reset email sent. Check your inbox (and spam folder).</string>
-    <string name="auth_err_network">Network error. Please check your connection and try again.</string>
-    <string name="auth_err_generic">Authentication failed: %1$s</string>
-
-    <!-- Forgot Password Dialog -->
-    <string name="auth_dialog_reset_title">Reset Password</string>
-    <string name="auth_dialog_reset_message">Enter your registered email address and we will send a Firebase password reset link.</string>
-    <string name="auth_dialog_reset_confirm">Send Reset Email</string>
-    <string name="auth_dialog_cancel">Cancel</string>
 
     <!-- Signed-in Profile -->
     <string name="auth_privacy_badge">Private Profile • Email Hidden</string>
+    <string name="auth_privacy_badge_siswamail">UM SiswaMail • Email Hidden</string>
+    <string name="auth_hint_display_name">Display Name</string>
     <string name="auth_btn_sign_out">Sign Out</string>
     <string name="auth_section_sensitivity">Respiratory Sensitivity</string>
     <string name="auth_section_sensitivity_subtitle">Used to personalize AQI alert thresholds and AI health advice.</string>
@@ -52,5 +36,5 @@
     <string name="auth_section_zones">Saved UM Zones (%1$d selected)</string>
     <string name="auth_section_zones_subtitle">Pick the campus areas you visit regularly (e.g., KK1–KK13, FSKTM, Main Library).</string>
     <string name="auth_btn_save_profile">Save Health Profile</string>
-    <string name="auth_storage_note">Connected to Firebase Auth &amp; Cloud Firestore (private profile, email hidden).</string>
+    <string name="auth_storage_note">Signed in via Firebase Google Auth • Profile synced privately to Cloud Firestore (email hidden).</string>
 </resources>
