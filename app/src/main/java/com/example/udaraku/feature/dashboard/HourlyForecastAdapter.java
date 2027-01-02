@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -41,7 +42,7 @@ public class HourlyForecastAdapter extends RecyclerView.Adapter<HourlyForecastAd
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        holder.bind(items.get(position));
+        holder.bind(items.get(position), items);
     }
 
     @Override
@@ -57,11 +58,21 @@ public class HourlyForecastAdapter extends RecyclerView.Adapter<HourlyForecastAd
             this.binding = binding;
         }
 
-        void bind(@NonNull HourlyForecastPoint point) {
+        void bind(@NonNull HourlyForecastPoint point,
+                  @NonNull List<HourlyForecastPoint> windowPoints) {
             Context ctx = binding.getRoot().getContext();
             AqiCategory category = AqiCategory.fromAqi(point.getAqi());
 
-            binding.dashboardHourlyTime.setText(OpenMeteoParser.formatHourLabel(point.getTimeIso()));
+            binding.dashboardHourlyTime.setText(
+                    OpenMeteoParser.formatTwelveHourLabel(point.getTimeIso()));
+            String dayLabel = OpenMeteoParser.formatRelativeDayLabel(
+                    point.getTimeIso(), windowPoints);
+            if (dayLabel.isEmpty()) {
+                binding.dashboardHourlyDay.setVisibility(View.GONE);
+            } else {
+                binding.dashboardHourlyDay.setVisibility(View.VISIBLE);
+                binding.dashboardHourlyDay.setText(dayLabel);
+            }
             binding.dashboardHourlyCategory.setText(category.getLabel());
             binding.dashboardHourlyMetrics.setText(ctx.getString(
                     R.string.dashboard_hourly_metrics,

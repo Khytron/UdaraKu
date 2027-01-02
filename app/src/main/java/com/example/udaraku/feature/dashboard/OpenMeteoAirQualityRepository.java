@@ -17,8 +17,12 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -113,13 +117,26 @@ public class OpenMeteoAirQualityRepository implements AirQualityProvider {
     @NonNull
     private static AirQualityReading createFallbackSampleReading() {
         long now = System.currentTimeMillis();
-        List<HourlyForecastPoint> hourly = Arrays.asList(
-                new HourlyForecastPoint("08:00", 48, 11.4, 21.0, 38.0),
-                new HourlyForecastPoint("10:00", 62, 17.2, 29.5, 44.0),
-                new HourlyForecastPoint("12:00", 78, 24.5, 39.0, 56.0),
-                new HourlyForecastPoint("14:00", 85, 27.8, 42.1, 63.0),
-                new HourlyForecastPoint("16:00", 72, 21.0, 33.4, 52.0)
-        );
+        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone(OpenMeteoParser.TIMEZONE_ID));
+        cal.setTimeInMillis(now);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+
+        SimpleDateFormat isoFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:00", Locale.US);
+        isoFormat.setTimeZone(TimeZone.getTimeZone(OpenMeteoParser.TIMEZONE_ID));
+
+        int[] aqis = {48, 56, 62, 74, 82, 68};
+        double[] pm25s = {11.4, 14.5, 17.2, 22.8, 26.4, 19.6};
+        double[] pm10s = {21.0, 25.2, 29.5, 36.1, 40.3, 31.8};
+        double[] ozones = {38.0, 41.0, 44.0, 52.0, 59.0, 48.0};
+
+        List<HourlyForecastPoint> hourly = new ArrayList<>(aqis.length);
+        for (int i = 0; i < aqis.length; i++) {
+            cal.add(Calendar.HOUR_OF_DAY, 1);
+            hourly.add(new HourlyForecastPoint(
+                    isoFormat.format(cal.getTime()), aqis[i], pm25s[i], pm10s[i], ozones[i]));
+        }
         return new AirQualityReading(62, 17.2, 29.5, 44.0, now, true, hourly);
     }
 }
