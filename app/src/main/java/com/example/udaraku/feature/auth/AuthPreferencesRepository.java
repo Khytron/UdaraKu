@@ -43,6 +43,7 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
     private static final String KEY_PROFILE_PREFIX = "profile_";
 
     private static final String GUEST_UID = "guest-um-student";
+    private static final String GUEST_NAME = "Guest";
     private static final String DEFAULT_NAME = "UM Student";
 
     private final SharedPreferences prefs;
@@ -78,6 +79,11 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
     public boolean isCurrentUserSiswaMail() {
         FirebaseUser user = firebaseAuth.getCurrentUser();
         return user != null && AuthValidator.isSiswaMail(user.getEmail());
+    }
+
+    public boolean isCurrentUserAnonymous() {
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        return user != null && user.isAnonymous();
     }
 
     @Nullable
@@ -165,6 +171,23 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
                         callback.onComplete(mapFirebaseException(e), e.getLocalizedMessage()));
     }
 
+    public void signInAsGuest(@NonNull AuthCallback callback) {
+        firebaseAuth.signInAnonymously()
+                .addOnSuccessListener(authResult -> fetchUserProfile(new DataCallback<UserProfile>() {
+                    @Override
+                    public void onSuccess(UserProfile data) {
+                        callback.onComplete(AuthResult.OK, null);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        callback.onComplete(AuthResult.OK, null);
+                    }
+                }))
+                .addOnFailureListener(e ->
+                        callback.onComplete(mapFirebaseException(e), e.getLocalizedMessage()));
+    }
+
     public void signOut() {
         firebaseAuth.signOut();
     }
@@ -238,7 +261,7 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
         if (displayName != null && !displayName.trim().isEmpty()) {
             return displayName.trim();
         }
-        return DEFAULT_NAME;
+        return user.isAnonymous() ? GUEST_NAME : DEFAULT_NAME;
     }
 
     @NonNull

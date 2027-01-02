@@ -95,6 +95,21 @@ public class AuthProfileFragment extends Fragment {
     private void setupAuthFormListeners() {
         binding.authBtnSiswamail.setOnClickListener(v -> startGoogleSignIn(true));
         binding.authBtnGoogle.setOnClickListener(v -> startGoogleSignIn(false));
+        binding.authBtnGuest.setOnClickListener(v -> {
+            setBusy(true);
+            authRepository.signInAsGuest((result, errorDetail) -> {
+                if (!isAdded() || binding == null) {
+                    return;
+                }
+                setBusy(false);
+                if (result == AuthPreferencesRepository.AuthResult.OK) {
+                    renderScreenState();
+                    showSnackbar(getString(R.string.auth_msg_guest_success));
+                } else {
+                    showAuthError(result, errorDetail);
+                }
+            });
+        });
     }
 
     private void setupProfileListeners() {
@@ -108,6 +123,7 @@ public class AuthProfileFragment extends Fragment {
         }
         binding.authBtnSiswamail.setEnabled(!busy);
         binding.authBtnGoogle.setEnabled(!busy);
+        binding.authBtnGuest.setEnabled(!busy);
         binding.authBtnSaveProfile.setEnabled(!busy);
         binding.authBtnSignOut.setEnabled(!busy);
     }
@@ -255,9 +271,15 @@ public class AuthProfileFragment extends Fragment {
         pill.setCornerRadius(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, 12f, getResources().getDisplayMetrics()));
         binding.authProfilePrivacyBadge.setBackground(pill);
-        binding.authProfilePrivacyBadge.setText(authRepository.isCurrentUserSiswaMail()
-                ? R.string.auth_privacy_badge_siswamail
-                : R.string.auth_privacy_badge);
+        int badgeTextRes;
+        if (authRepository.isCurrentUserSiswaMail()) {
+            badgeTextRes = R.string.auth_privacy_badge_siswamail;
+        } else if (authRepository.isCurrentUserAnonymous()) {
+            badgeTextRes = R.string.auth_privacy_badge_guest;
+        } else {
+            badgeTextRes = R.string.auth_privacy_badge;
+        }
+        binding.authProfilePrivacyBadge.setText(badgeTextRes);
 
         binding.authProfileInputName.setText(profile.getDisplayName());
         selectedSensitivity = SensitivityLevel.fromId(profile.getSensitivityLevelId());
