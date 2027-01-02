@@ -2,6 +2,8 @@ package com.example.udaraku.feature.dashboard;
 
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.format.DateUtils;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
@@ -33,9 +35,24 @@ import java.util.List;
  */
 public class DashboardFragment extends Fragment {
 
+    private static final long AUTO_REFRESH_INTERVAL_MS = 15L * 60L * 1000L;
+    private static final long STALE_THRESHOLD_MS = 5L * 60L * 1000L;
+
     private FragmentDashboardBinding binding;
     private OpenMeteoAirQualityRepository repository;
     private HourlyForecastAdapter adapter;
+    private long lastFetchedAtMillis = 0L;
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable autoRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isAdded() || binding == null) {
+                return;
+            }
+            fetchLive(false);
+            refreshHandler.postDelayed(this, AUTO_REFRESH_INTERVAL_MS);
+        }
+    };
 
     @Nullable
     @Override
@@ -74,8 +91,31 @@ public class DashboardFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        refreshHandler.removeCallbacks(autoRefreshRunnable);
+        refreshHandler.postDelayed(autoRefreshRunnable, AUTO_REFRESH_INTERVAL_MS);
+        if (lastFetchedAtMillis > 0L) {
+            long now = System.currentTimeMillis();
+            boolean stale = (now - lastFetchedAtMillis) > STALE_THRESHOLD_MS;
+            boolean hourChanged = (now / DateUtils.HOUR_IN_MILLIS)
+                    != (lastFetchedAtMillis / DateUtils.HOUR_IN_MILLIS);
+            if (stale || hourChanged) {
+                fetchLive(false);
+            }
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        refreshHandler.removeCallbacks(autoRefreshRunnable);
+    }
+
+    @Override
     public void onDestroyView() {
         super.onDestroyView();
+        refreshHandler.removeCallbacks(autoRefreshRunnable);
         binding = null;
     }
 
@@ -90,6 +130,7 @@ public class DashboardFragment extends Fragment {
                 if (!isAdded() || binding == null) return;
                 binding.dashboardProgress.setVisibility(View.GONE);
                 binding.dashboardBtnRefresh.setEnabled(true);
+                lastFetchedAtMillis = System.currentTimeMillis();
                 renderReading(data);
                 if (userTriggered) {
                     int msgRes = data.isFromCache()
@@ -158,7 +199,7 @@ public class DashboardFragment extends Fragment {
             AqiCategory cleanCat = AqiCategory.fromAqi(cleanest.getAqi());
             binding.dashboardCleanWindowText.setText(getString(
                     R.string.dashboard_clean_window_format,
-                    OpenMeteoParser.formatHourLabel(cleanest.getTimeIso()),
+                    OpenMeteoParser.formatWindowSlotLabel(cleanest.getTimeIso(), points),
                     cleanest.getAqi(),
                     cleanCat.getLabel()
             ));

@@ -13,12 +13,11 @@ import com.example.udaraku.core.model.SensitivityLevel;
 import com.example.udaraku.core.model.UmZone;
 import com.example.udaraku.core.model.UserProfile;
 import com.google.firebase.FirebaseNetworkException;
+import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
-import com.google.firebase.auth.FirebaseAuthInvalidUserException;
-import com.google.firebase.auth.FirebaseAuthUserCollisionException;
-import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -32,8 +31,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Firebase Authentication + Cloud Firestore-backed {@link AuthProfileProvider} with local
- * SharedPreferences caching for offline resilience.
+ * Firebase Authentication (Google / UM SiswaMail) + Cloud Firestore-backed
+ * {@link AuthProfileProvider} with local SharedPreferences caching for offline resilience.
  *
  * <p>Stores private health profiles at {@code users/{uid}} strictly omitting student emails so
  * sensitivity levels and saved UM zones can be read safely across feature slices.
@@ -43,8 +42,8 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
     private static final String PREFS_NAME = "udaraku_auth_prefs";
     private static final String KEY_PROFILE_PREFIX = "profile_";
 
-    private static final String DEMO_UID = "demo-um-student-001";
-    private static final String DEMO_NAME = "UM Student (Demo)";
+    private static final String GUEST_UID = "guest-um-student";
+    private static final String GUEST_NAME = "Guest";
     private static final String DEFAULT_NAME = "UM Student";
 
     private final SharedPreferences prefs;
@@ -53,13 +52,10 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
 
     public enum AuthResult {
         OK,
-        INVALID_EMAIL,
-        INVALID_PASSWORD,
         INVALID_NAME,
-        ACCOUNT_EXISTS,
         INVALID_CREDENTIALS,
-        ACCOUNT_NOT_FOUND,
         NOT_SIGNED_IN,
+        SISWAMAIL_REQUIRED,
         NETWORK_ERROR,
         ERROR
     }
@@ -80,18 +76,28 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
         return firebaseAuth.getCurrentUser() != null;
     }
 
+    public boolean isCurrentUserSiswaMail() {
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        return user != null && AuthValidator.isSiswaMail(user.getEmail());
+    }
+
+    public boolean isCurrentUserAnonymous() {
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        return user != null && user.isAnonymous();
+    }
+
     @Nullable
     @Override
     public String getCurrentUid() {
         FirebaseUser user = firebaseAuth.getCurrentUser();
-        return user != null ? user.getUid() : DEMO_UID;
+        return user != null ? user.getUid() : GUEST_UID;
     }
 
     @NonNull
     @Override
     public UserProfile getCachedProfile() {
         FirebaseUser user = firebaseAuth.getCurrentUser();
-        String uid = user != null ? user.getUid() : DEMO_UID;
+        String uid = user != null ? user.getUid() : GUEST_UID;
         UserProfile stored = readProfile(uid);
         if (stored != null) {
             return stored;
@@ -129,100 +135,43 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
                 .addOnFailureListener(e -> callback.onSuccess(getCachedProfile()));
     }
 
-    public void register(@NonNull String displayName,
-                         @NonNull String email,
-                         @NonNull String password,
-                         @NonNull AuthCallback callback) {
-        if (!AuthValidator.isValidDisplayName(displayName)) {
-            callback.onComplete(AuthResult.INVALID_NAME, null);
-            return;
-        }
-        if (!AuthValidator.isValidEmail(email)) {
-            callback.onComplete(AuthResult.INVALID_EMAIL, null);
-            return;
-        }
-        if (!AuthValidator.isValidPassword(password)) {
-            callback.onComplete(AuthResult.INVALID_PASSWORD, null);
-            return;
-        }
-
-        String trimmedName = displayName.trim();
-        String normalizedEmail = AuthValidator.normalizeEmail(email);
-
-        firebaseAuth.createUserWithEmailAndPassword(normalizedEmail, password)
+    /**
+     * Exchanges a Google ID token from Credential Manager for a Firebase Auth session.
+     * When {@code requireSiswaMail} is true, non-UM accounts are signed out immediately.
+     */
+    public void signInWithGoogleIdToken(@NonNull String idToken,
+                                        boolean requireSiswaMail,
+                                        @NonNull AuthCallback callback) {
+        AuthCredential credential = GoogleAuthProvider.getCredential(idToken, null);
+        firebaseAuth.signInWithCredential(credential)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser user = authResult.getUser();
                     if (user == null) {
                         callback.onComplete(AuthResult.ERROR, "Unable to retrieve user session.");
                         return;
                     }
+                    if (requireSiswaMail && !AuthValidator.isSiswaMail(user.getEmail())) {
+                        firebaseAuth.signOut();
+                        callback.onComplete(AuthResult.SISWAMAIL_REQUIRED, null);
+                        return;
+                    }
+                    fetchUserProfile(new DataCallback<UserProfile>() {
+                        @Override
+                        public void onSuccess(UserProfile data) {
+                            callback.onComplete(AuthResult.OK, null);
+                        }
 
-                    UserProfileChangeRequest nameUpdate = new UserProfileChangeRequest.Builder()
-                            .setDisplayName(trimmedName)
-                            .build();
-                    user.updateProfile(nameUpdate);
-
-                    UserProfile initial = AuthValidator.buildPrivateProfile(
-                            user.getUid(),
-                            trimmedName,
-                            SensitivityLevel.NORMAL,
-                            Arrays.asList(UmZone.FSKTM.getId(), UmZone.MAIN_LIBRARY.getId()),
-                            System.currentTimeMillis()
-                    );
-                    writeProfile(initial);
-                    firestore.collection(AppConstants.COLLECTION_USERS)
-                            .document(user.getUid())
-                            .set(initial);
-
-                    callback.onComplete(AuthResult.OK, null);
+                        @Override
+                        public void onError(String message) {
+                            callback.onComplete(AuthResult.OK, null);
+                        }
+                    });
                 })
                 .addOnFailureListener(e ->
                         callback.onComplete(mapFirebaseException(e), e.getLocalizedMessage()));
     }
 
-    public void login(@NonNull String email,
-                      @NonNull String password,
-                      @NonNull AuthCallback callback) {
-        if (!AuthValidator.isValidEmail(email)) {
-            callback.onComplete(AuthResult.INVALID_EMAIL, null);
-            return;
-        }
-        if (!AuthValidator.isValidPassword(password)) {
-            callback.onComplete(AuthResult.INVALID_PASSWORD, null);
-            return;
-        }
-
-        String normalizedEmail = AuthValidator.normalizeEmail(email);
-
-        firebaseAuth.signInWithEmailAndPassword(normalizedEmail, password)
-                .addOnSuccessListener(authResult -> fetchUserProfile(new DataCallback<UserProfile>() {
-                    @Override
-                    public void onSuccess(UserProfile data) {
-                        callback.onComplete(AuthResult.OK, null);
-                    }
-
-                    @Override
-                    public void onError(String message) {
-                        callback.onComplete(AuthResult.OK, null);
-                    }
-                }))
-                .addOnFailureListener(e ->
-                        callback.onComplete(mapFirebaseException(e), e.getLocalizedMessage()));
-    }
-
-    public void resetPassword(@NonNull String email, @NonNull AuthCallback callback) {
-        if (!AuthValidator.isValidEmail(email)) {
-            callback.onComplete(AuthResult.INVALID_EMAIL, null);
-            return;
-        }
-
-        firebaseAuth.sendPasswordResetEmail(AuthValidator.normalizeEmail(email))
-                .addOnSuccessListener(unused -> callback.onComplete(AuthResult.OK, null))
-                .addOnFailureListener(e ->
-                        callback.onComplete(mapFirebaseException(e), e.getLocalizedMessage()));
-    }
-
-    public void signInDemoStudent(@NonNull AuthCallback callback) {
+    public void signInAsGuest(@NonNull AuthCallback callback) {
         firebaseAuth.signInAnonymously()
                 .addOnSuccessListener(authResult -> fetchUserProfile(new DataCallback<UserProfile>() {
                     @Override
@@ -306,28 +255,19 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
     @NonNull
     private static String resolveFallbackName(@Nullable FirebaseUser user) {
         if (user == null) {
-            return DEMO_NAME;
+            return DEFAULT_NAME;
         }
         String displayName = user.getDisplayName();
         if (displayName != null && !displayName.trim().isEmpty()) {
             return displayName.trim();
         }
-        return user.isAnonymous() ? DEMO_NAME : DEFAULT_NAME;
+        return user.isAnonymous() ? GUEST_NAME : DEFAULT_NAME;
     }
 
     @NonNull
     private static AuthResult mapFirebaseException(@Nullable Exception e) {
-        if (e instanceof FirebaseAuthUserCollisionException) {
-            return AuthResult.ACCOUNT_EXISTS;
-        }
-        if (e instanceof FirebaseAuthWeakPasswordException) {
-            return AuthResult.INVALID_PASSWORD;
-        }
         if (e instanceof FirebaseAuthInvalidCredentialsException) {
             return AuthResult.INVALID_CREDENTIALS;
-        }
-        if (e instanceof FirebaseAuthInvalidUserException) {
-            return AuthResult.ACCOUNT_NOT_FOUND;
         }
         if (e instanceof FirebaseNetworkException) {
             return AuthResult.NETWORK_ERROR;
@@ -354,7 +294,7 @@ public class AuthPreferencesRepository implements AuthProfileProvider {
                     obj.optString("sensitivityLevelId", SensitivityLevel.NORMAL.getId()));
             return new UserProfile(
                     obj.optString("uid", uid),
-                    obj.optString("displayName", DEMO_NAME),
+                    obj.optString("displayName", DEFAULT_NAME),
                     level.getId(),
                     zoneIds,
                     obj.optInt("aqiAlertThreshold", level.getRecommendedAqiThreshold()),

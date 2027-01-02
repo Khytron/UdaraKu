@@ -61,4 +61,14 @@ public class AuthValidatorTest {
         assertTrue(profile.getSavedZoneIds().contains("FSKTM"));
         assertTrue(profile.getSavedZoneIds().contains("KK12"));
     }
+
+    @Test
+    public void isSiswaMail_acceptsUmDomainsAndRejectsOtherEmails() {
+        assertTrue(AuthValidator.isSiswaMail("student@siswa.um.edu.my"));
+        assertTrue(AuthValidator.isSiswaMail("  LECTURER@UM.EDU.MY  "));
+        assertFalse(AuthValidator.isSiswaMail("user@gmail.com"));
+        assertFalse(AuthValidator.isSiswaMail("fake@siswa.um.edu.my.evil.com"));
+        assertFalse(AuthValidator.isSiswaMail("not-an-email"));
+        assertFalse(AuthValidator.isSiswaMail(null));
+    }
 }

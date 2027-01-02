@@ -11,17 +11,24 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
- * Builds Open-Meteo requests and parses live + hourly air quality responses for Universiti Malaya.
- * Pure helper methods avoid {@code org.json} so they are directly testable on the JVM.
+ * Builds Open-Meteo requests and parses live + rolling next 24-hour air quality responses for
+ * Universiti Malaya. Pure helper methods avoid {@code org.json} so they are directly testable on
+ * the JVM.
  */
 public final class OpenMeteoParser {
 
+    public static final String TIMEZONE_ID = "Asia/Kuala_Lumpur";
     private static final int MAX_HOURLY_POINTS = 24;
+    private static final int ISO_DATE_LENGTH = 10;
+    private static final int ISO_MINUTE_LENGTH = 16;
 
     private OpenMeteoParser() {
     }
@@ -33,8 +40,34 @@ public final class OpenMeteoParser {
                 + "&longitude=" + AppConstants.UM_LONGITUDE
                 + "&current=us_aqi,pm2_5,pm10,ozone"
                 + "&hourly=us_aqi,pm2_5,pm10,ozone"
-                + "&timezone=Asia/Kuala_Lumpur"
-                + "&forecast_days=1";
+                + "&timezone=" + TIMEZONE_ID
+                + "&forecast_days=2";
+    }
+
+    @NonNull
+    public static String formatMalaysiaIsoTime(long epochMillis) {
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
+        sdf.setTimeZone(TimeZone.getTimeZone(TIMEZONE_ID));
+        return sdf.format(new Date(epochMillis));
+    }
+
+    /**
+     * Returns the first index strictly after {@code referenceIso} (normalized to
+     * {@code yyyy-MM-dd'T'HH:mm}) so the forecast covers the next 24 upcoming hours.
+     */
+    public static int findNext24HoursStartIndex(@NonNull List<String> isoTimes,
+                                                 @Nullable String referenceIso) {
+        if (isoTimes.isEmpty() || referenceIso == null || referenceIso.trim().isEmpty()) {
+            return 0;
+        }
+        String normalizedRef = normalizeIsoMinute(referenceIso);
+        for (int i = 0; i < isoTimes.size(); i++) {
+            String candidate = normalizeIsoMinute(isoTimes.get(i));
+            if (!candidate.isEmpty() && candidate.compareTo(normalizedRef) > 0) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     @NonNull
@@ -48,6 +81,92 @@ public final class OpenMeteoParser {
             return trimmed.substring(tIndex + 1, tIndex + 6);
         }
         return trimmed;
+    }
+
+    /**
+     * Formats an ISO timestamp or {@code HH:mm} label into 12-hour clock form (e.g., {@code 10 PM},
+     * {@code 12 AM}, {@code 8:30 AM}).
+     */
+    @NonNull
+    public static String formatTwelveHourLabel(@Nullable String isoTime) {
+        String hhmm = formatHourLabel(isoTime);
+        int colon = hhmm.indexOf(':');
+        if (colon <= 0 || colon + 3 > hhmm.length()) {
+            return "--:--";
+        }
+        try {
+            int hour24 = Integer.parseInt(hhmm.substring(0, colon));
+            int minute = Integer.parseInt(hhmm.substring(colon + 1, colon + 3));
+            if (hour24 < 0 || hour24 > 23 || minute < 0 || minute > 59) {
+                return "--:--";
+            }
+            String period = hour24 >= 12 ? "PM" : "AM";
+            int hour12 = hour24 % 12;
+            if (hour12 == 0) {
+                hour12 = 12;
+            }
+            if (minute == 0) {
+                return hour12 + " " + period;
+            }
+            return String.format(Locale.US, "%d:%02d %s", hour12, minute, period);
+        } catch (NumberFormatException e) {
+            return "--:--";
+        }
+    }
+
+    /**
+     * Derives {@code Today}, {@code Tonight}, or {@code Tomorrow} solely from the window's own ISO
+     * dates so mismatched emulator clocks never corrupt labels.
+     */
+    @NonNull
+    public static String formatRelativeDayLabel(@Nullable String pointIso,
+                                                @Nullable List<HourlyForecastPoint> windowPoints) {
+        String pointDate = extractIsoDate(pointIso);
+        int hour = extractHour(pointIso);
+        if (pointDate == null || hour < 0) {
+            return "";
+        }
+        if (windowPoints == null || windowPoints.isEmpty()) {
+            return hour >= 18 ? "Tonight" : "Today";
+        }
+
+        String firstDate = null;
+        int firstHour = -1;
+        boolean allSameDate = true;
+        for (HourlyForecastPoint point : windowPoints) {
+            String date = extractIsoDate(point.getTimeIso());
+            if (date == null) {
+                continue;
+            }
+            if (firstDate == null) {
+                firstDate = date;
+                firstHour = extractHour(point.getTimeIso());
+            } else if (!firstDate.equals(date)) {
+                allSameDate = false;
+            }
+        }
+
+        if (firstDate == null) {
+            return hour >= 18 ? "Tonight" : "Today";
+        }
+        if (allSameDate && firstHour == 0) {
+            return "Tomorrow";
+        }
+        if (pointDate.equals(firstDate)) {
+            return hour >= 18 ? "Tonight" : "Today";
+        }
+        return "Tomorrow";
+    }
+
+    @NonNull
+    public static String formatWindowSlotLabel(@Nullable String pointIso,
+                                               @Nullable List<HourlyForecastPoint> windowPoints) {
+        String time = formatTwelveHourLabel(pointIso);
+        String day = formatRelativeDayLabel(pointIso, windowPoints);
+        if (day.isEmpty()) {
+            return time;
+        }
+        return time + " (" + day + ")";
     }
 
     /**
@@ -89,7 +208,8 @@ public final class OpenMeteoParser {
     }
 
     /**
-     * Parses an Open-Meteo Air Quality JSON response on Android runtime.
+     * Parses an Open-Meteo Air Quality JSON response on Android runtime, keeping the rolling next
+     * 24 hours starting strictly after {@code current.time}.
      */
     @NonNull
     public static AirQualityReading parseResponseJson(@NonNull String rawJson, long nowMillis)
@@ -101,11 +221,16 @@ public final class OpenMeteoParser {
         double currentPm25 = 0.0;
         double currentPm10 = 0.0;
         double currentOzone = 0.0;
+        String referenceIso = "";
         if (current != null) {
             currentPm25 = optSafeDouble(current, "pm2_5");
             currentPm10 = optSafeDouble(current, "pm10");
             currentOzone = optSafeDouble(current, "ozone");
             currentAqi = computeEffectiveAqi(current.optInt("us_aqi", 0), currentPm25);
+            referenceIso = current.optString("time", "");
+        }
+        if (referenceIso.trim().isEmpty()) {
+            referenceIso = formatMalaysiaIsoTime(nowMillis);
         }
 
         List<HourlyForecastPoint> forecast = new ArrayList<>();
@@ -117,15 +242,20 @@ public final class OpenMeteoParser {
             JSONArray pm10s = hourly.optJSONArray("pm10");
             JSONArray ozones = hourly.optJSONArray("ozone");
             if (times != null) {
-                int count = Math.min(times.length(), MAX_HOURLY_POINTS);
-                for (int i = 0; i < count; i++) {
-                    String timeLabel = formatHourLabel(times.optString(i, ""));
+                List<String> allTimes = new ArrayList<>(times.length());
+                for (int i = 0; i < times.length(); i++) {
+                    allTimes.add(times.optString(i, ""));
+                }
+                int startIndex = findNext24HoursStartIndex(allTimes, referenceIso);
+                int endIndex = Math.min(times.length(), startIndex + MAX_HOURLY_POINTS);
+                for (int i = startIndex; i < endIndex; i++) {
+                    String fullIso = allTimes.get(i);
                     double pm25 = pm25s != null ? optSafeDouble(pm25s, i) : 0.0;
                     double pm10 = pm10s != null ? optSafeDouble(pm10s, i) : 0.0;
                     double ozone = ozones != null ? optSafeDouble(ozones, i) : 0.0;
                     int rawAqi = (aqis != null && !aqis.isNull(i)) ? aqis.optInt(i, 0) : 0;
                     int aqi = computeEffectiveAqi(rawAqi, pm25);
-                    forecast.add(new HourlyForecastPoint(timeLabel, aqi, pm25, pm10, ozone));
+                    forecast.add(new HourlyForecastPoint(fullIso, aqi, pm25, pm10, ozone));
                 }
             }
         }
@@ -147,6 +277,44 @@ public final class OpenMeteoParser {
                 false,
                 forecast
         );
+    }
+
+    @NonNull
+    private static String normalizeIsoMinute(@Nullable String isoTime) {
+        if (isoTime == null) {
+            return "";
+        }
+        String trimmed = isoTime.trim();
+        if (trimmed.length() >= ISO_MINUTE_LENGTH) {
+            return trimmed.substring(0, ISO_MINUTE_LENGTH);
+        }
+        return trimmed;
+    }
+
+    @Nullable
+    private static String extractIsoDate(@Nullable String isoTime) {
+        if (isoTime == null) {
+            return null;
+        }
+        String trimmed = isoTime.trim();
+        if (trimmed.length() > ISO_DATE_LENGTH && trimmed.charAt(ISO_DATE_LENGTH) == 'T') {
+            return trimmed.substring(0, ISO_DATE_LENGTH);
+        }
+        return null;
+    }
+
+    private static int extractHour(@Nullable String isoTime) {
+        String hhmm = formatHourLabel(isoTime);
+        int colon = hhmm.indexOf(':');
+        if (colon <= 0) {
+            return -1;
+        }
+        try {
+            int hour = Integer.parseInt(hhmm.substring(0, colon));
+            return (hour >= 0 && hour <= 23) ? hour : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     private static double optSafeDouble(@NonNull JSONObject obj, @NonNull String key) {

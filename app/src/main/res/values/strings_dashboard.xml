@@ -19,11 +19,11 @@
     <string name="dashboard_value_ug">%1$.1f</string>
     <string name="dashboard_unit_ug">µg/m³</string>
 
-    <string name="dashboard_clean_window_title">Best Outdoor Window Today</string>
+    <string name="dashboard_clean_window_title">Best Outdoor Window (Next 24h)</string>
     <string name="dashboard_clean_window_format">%1$s — AQI %2$d (%3$s)</string>
-    <string name="dashboard_clean_window_empty">Refresh live data to compute today\'s cleanest hour.</string>
+    <string name="dashboard_clean_window_empty">Refresh live data to compute the cleanest upcoming hour.</string>
 
-    <string name="dashboard_hourly_title">Hourly Air Quality Forecast</string>
+    <string name="dashboard_hourly_title">Next 24-Hour Air Quality Forecast</string>
     <string name="dashboard_hourly_subtitle">Swipe to compare cleaner hours for walking to class or exercising.</string>
     <string name="dashboard_hourly_aqi">AQI %1$d</string>
     <string name="dashboard_hourly_metrics">PM2.5 %1$.1f • PM10 %2$.1f • O₃ %3$.1f µg/m³</string>

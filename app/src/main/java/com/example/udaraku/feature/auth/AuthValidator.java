@@ -40,6 +40,14 @@ public final class AuthValidator {
         return !trimmed.isEmpty() && EMAIL_PATTERN.matcher(trimmed).matches();
     }
 
+    public static boolean isSiswaMail(@Nullable String email) {
+        if (!isValidEmail(email)) {
+            return false;
+        }
+        String normalized = normalizeEmail(email);
+        return normalized.endsWith("@siswa.um.edu.my") || normalized.endsWith("@um.edu.my");
+    }
+
     public static boolean isValidPassword(@Nullable String password) {
         return password != null && password.length() >= MIN_PASSWORD_LENGTH;
     }
